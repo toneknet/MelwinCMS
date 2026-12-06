@@ -1,4 +1,130 @@
 $(document).ready(function() {
+  const picker = document.querySelector('.menumaker-icon-picker');
+  const field = document.getElementById('db_menu_icon');
+  if (picker && field) {
+    const dialog = picker.querySelector('dialog');
+    const open = picker.querySelector('[data-open]');
+    const search = dialog.querySelector('[data-search]');
+    const sort = dialog.querySelector('[data-sort]');
+    const grid = dialog.querySelector('[data-grid]');
+    const more = dialog.querySelector('[data-more]');
+    const empty = dialog.querySelector('[data-empty]');
+    const clear = picker.querySelector('[data-clear]');
+    const preview = picker.querySelector('[data-preview]');
+    const nameLabel = picker.querySelector('[data-name]');
+    const icons = new Map();
+    const {catalog, keywords, aliases} = JSON.parse(picker.querySelector('script').textContent);
+    for (const [directory, names] of Object.entries(catalog)) {
+      for (const name of names) {
+        if (!icons.has(name)) icons.set(name, directory + name + '.svg');
+      }
+    }
+
+    const normalize = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const words = text => normalize(text).split(/[^a-z0-9]+/).filter(Boolean);
+    const translations = new Map(Object.entries(aliases).map(([term, translation]) => [normalize(term), translation]));
+    const index = Array.from(icons.keys()).sort().map(name => ({
+      name,
+      filename: words(name),
+      tags: words(Object.hasOwn(keywords, name) ? keywords[name] : '')
+    }));
+    const pageSize = 60;
+    let matches = [];
+    let offset = 0;
+
+    function selectIcon(name) {
+      field.value = name;
+      nameLabel.textContent = name;
+      clear.hidden = name === '';
+      preview.hidden = !icons.has(name);
+      if (preview.hidden) {
+        preview.removeAttribute('src');
+      } else {
+        preview.src = icons.get(name);
+      }
+    }
+
+    function addResults() {
+      const results = document.createDocumentFragment();
+      for (const name of matches.slice(offset, offset + pageSize)) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.icon = name;
+        const image = document.createElement('img');
+        image.src = icons.get(name);
+        image.alt = '';
+        image.width = 24;
+        image.height = 24;
+        image.loading = 'lazy';
+        button.append(image, document.createTextNode(name));
+        results.append(button);
+      }
+      grid.append(results);
+      offset += pageSize;
+      more.hidden = offset >= matches.length;
+      empty.hidden = matches.length > 0;
+    }
+
+    function filterIcons() {
+      const terms = words(search.value.trim().replace(/\.svg$/i, ''))
+        .map(term => translations.get(term) ?? term);
+      const phrase = terms.join('-');
+      const results = [];
+      for (const {name, filename, tags} of index) {
+        let score = 0;
+        let matchesAll = true;
+        for (const term of terms) {
+          if (filename.includes(term)) score += 4;
+          else if (filename.some(word => word.startsWith(term))) score += 3;
+          else if (tags.includes(term)) score += 2;
+          else if (tags.some(word => word.startsWith(term))) score += 1;
+          else {
+            matchesAll = false;
+            break;
+          }
+        }
+        if (matchesAll) {
+          if (name === phrase) score += 100;
+          else if (terms.length === filename.length && terms.every(term => filename.includes(term))) score += 50;
+          else if (phrase && name.startsWith(phrase + '-')) score += 20;
+          results.push({name, score});
+        }
+      }
+      if (sort.value === 'relevance') results.sort((a, b) => b.score - a.score);
+      if (sort.value === 'desc') results.reverse();
+      matches = results.map(result => result.name);
+      offset = 0;
+      grid.replaceChildren();
+      addResults();
+    }
+
+    open.addEventListener('click', () => {
+      filterIcons();
+      dialog.showModal();
+    });
+    dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+    clear.addEventListener('click', () => {
+      selectIcon('');
+      open.focus();
+    });
+    search.addEventListener('input', filterIcons);
+    sort.addEventListener('change', filterIcons);
+    more.addEventListener('click', () => {
+      const firstNewResult = grid.children.length;
+      addResults();
+      grid.children[firstNewResult]?.focus();
+    });
+    grid.addEventListener('click', event => {
+      const button = event.target.closest('button[data-icon]');
+      if (button) {
+        selectIcon(button.dataset.icon);
+        dialog.close();
+      }
+    });
+    selectIcon(field.value);
+    picker.hidden = false;
+  }
+
   // Add fields if needed
   // .div_frm_list
   $( "<div id=\"allowed_palette_fields\" class=\"allowed_button_fields\"></div>" ).insertAfter( "p.fld_db_palette" );

@@ -25,3 +25,50 @@
 .allowed_button_fields {
   margin-bottom: 1rem;
 }
+.menumaker-icon-picker {
+    margin-bottom: 1rem;
+}
+
+.menumaker-icon-picker[hidden],
+.menumaker-icon-picker [hidden] {
+    display: none;
+}
+
+.menumaker-icon-picker [data-preview] {
+    vertical-align: middle;
+}
+
+.menumaker-icon-picker dialog {
+    width: min(46rem, 90vw);
+    max-height: 85vh;
+    overflow: auto;
+}
+
+.menumaker-icon-controls {
+    display: flex;
+    align-items: end;
+    gap: .75rem;
+    flex-wrap: wrap;
+}
+
+.menumaker-icon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+    gap: .5rem;
+    margin: .75rem 0;
+}
+
+.menumaker-icon-grid button {
+    height: auto;
+    min-height: 4.5rem;
+    padding: .5rem;
+    line-height: 1.2;
+    white-space: normal;
+    text-transform: none;
+    overflow-wrap: anywhere;
+}
+
+.menumaker-icon-grid img {
+    display: block;
+    margin: 0 auto .25rem;
+}

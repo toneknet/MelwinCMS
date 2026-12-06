@@ -4,6 +4,17 @@ if (!isset($GLOBALS['LANG']['site_settings']['fields'])) {
     require __DIR__ . '/en.php';
 }
 $GLOBALS['LANG']['site_settings'] = array_replace($GLOBALS['LANG']['site_settings'], [
+    'navigation' => 'Inställningsavsnitt',
+    'save_all' => 'Sparar ändringar i alla avsnitt.',
+    'group_general' => 'Allmänt',
+    'group_appearance' => 'Utseende',
+    'group_mail' => 'E-post',
+    'group_files' => 'Filer och uppladdning',
+    'group_security' => 'Konton och säkerhet',
+    'group_database' => 'Databas',
+    'group_updates' => 'Uppdateringar',
+    'group_advanced' => 'Avancerat',
+    'group_other' => 'Övriga inställningar',
     'title' => 'Installationsinställningar',
     'template_missing' => 'saknas',
     'choose_timezone' => 'Välj en giltig tidszon',

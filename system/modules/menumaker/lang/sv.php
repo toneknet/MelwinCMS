@@ -1,4 +1,38 @@
 <?php
+$GLOBALS['LANG']['page']['menu_icon'] = array('Ikon', 'Här väljer du om menyvalet ska ha en ikon');
+$GLOBALS['LANG']['MODULE']['menumaker']['icons'] = [
+    'choose' => 'Välj ikon',
+    'clear' => 'Ta bort ikon',
+    'search' => 'Sök ikoner',
+    'sort' => 'Sortering',
+    'asc' => 'A–Ö',
+    'desc' => 'Ö–A',
+    'relevance' => 'Bästa träff först',
+    'search_aliases' => [
+        'hem' => 'home',
+        'hus' => 'house',
+        'sök' => 'search',
+        'pil' => 'arrow',
+        'vänster' => 'left',
+        'höger' => 'right',
+        'användare' => 'user',
+        'inställningar' => 'settings',
+        'kalender' => 'calendar',
+        'nyckel' => 'key',
+        'lås' => 'lock',
+        'mapp' => 'folder',
+        'telefon' => 'phone',
+        'brev' => 'mail',
+        'bild' => 'photo',
+        'hjälp' => 'help',
+        'stjärna' => 'star',
+    ],
+    'close' => 'Stäng',
+    'empty' => 'Inga ikoner matchar sökningen.',
+    'more' => 'Visa fler',
+    'invalid' => 'Ikonens namn är ogiltigt.',
+    'setup' => 'Kör Menumakers modulinstallation i systemets uppdateringsverktyg för att aktivera ikonvalet.',
+];
 $GLOBALS['LANG']['menumaker']['title'] = "Meny";
 $GLOBALS['LANG']['menumaker']['add_new'] = "Lägg till";
 $GLOBALS['LANG']['menumaker']['header']['page'] = "Sida";

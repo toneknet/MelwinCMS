@@ -52,6 +52,7 @@ class system_update_tool
         $this->render_dependencies_section();
         $this->render_addons_section();
         $this->render_local_section();
+        $this->render_environment_section();
         $this->render_js_lang();
         $this->render_js();
     }
@@ -62,6 +63,7 @@ class system_update_tool
         require_once dirname(__DIR__, 2) . '/libs/dependencies.cls.php';
         if (empty($_SESSION['melwin_dependency_token'])) $_SESSION['melwin_dependency_token'] = bin2hex(random_bytes(32));
         $manager = new dependencies();
+        echo '<div style="margin-bottom:24px;border:1px solid #ccc;padding:16px;border-radius:4px;">';
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['dependency_action'] ?? '') === 'install_dependency') {
             try {
                 if (!hash_equals($_SESSION['melwin_dependency_token'], (string)($_POST['dependency_token'] ?? ''))) {
@@ -73,7 +75,28 @@ class system_update_tool
                 echo '<p role="alert">' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</p>';
             }
         }
-        $manager->render($_SESSION['melwin_dependency_token'], 'dependency_action', 'dependency_token');
+        $manager->render($_SESSION['melwin_dependency_token'], 'dependency_action', 'dependency_token', true);
+        echo '</div>';
+    }
+
+    private function render_environment_section(): void
+    {
+        if (!isSuperUser()) return;
+
+        $versions = [
+            'PHP' => PHP_VERSION . ' (' . PHP_SAPI . ')',
+            'MySQL/MariaDB' => db::getInstance()->getServerVersion() ?? 'Ej tillgänglig',
+            'OpenSSL' => defined('OPENSSL_VERSION_TEXT') ? OPENSSL_VERSION_TEXT : 'Saknas',
+            'cURL' => function_exists('curl_version') ? curl_version()['version'] : 'Saknas',
+            'PHP-tillägg (ZIP)' => extension_loaded('zip') ? (phpversion('zip') ?: 'Aktivt') : 'Saknas',
+        ];
+
+        echo '<section style="margin-bottom:24px;border:1px solid #ccc;padding:16px;border-radius:4px;">';
+        echo '<h3 style="margin-top:0;">Servermiljö</h3><dl>';
+        foreach ($versions as $label => $version) {
+            echo '<dt>' . $label . '</dt><dd>' . htmlspecialchars($version, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</dd>';
+        }
+        echo '</dl></section>';
     }
 
     private function render_core_section(): void

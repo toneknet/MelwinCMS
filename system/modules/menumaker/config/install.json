@@ -1,0 +1,20 @@
+{
+    "schema_version": 1,
+    "module": "menumaker",
+    "version": "1.0.0",
+    "required_files": [
+        "system/libs/menu_icon.cls.php",
+        "resources/plugins/tabler-icons/icons/outline/home.svg"
+    ],
+    "database": {
+        "required_tables": { "page": ["id"] },
+        "migrations": [
+            {
+                "id": "page_menu_icon",
+                "table": "page",
+                "file": "config/menu_icon.sql",
+                "columns": { "menu_icon": "varchar(128)" }
+            }
+        ]
+    }
+}

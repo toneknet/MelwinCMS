@@ -81,14 +81,33 @@ class menumaker {
 
 
 
+          $showIconPicker = false;
+          if (in_array($strAction, ['add', 'edit', 'save'], true)) {
+              $pageFields = $db->o_list_fields($table, true, true);
+              $showIconPicker = isset($pageFields['menu_icon']);
+              if ($showIconPicker && ($strAction !== 'save' || array_key_exists('db_menu_icon', $input->postAll()))) {
+                  $palette = explode(',', $this->dbFormSettings['form']['palette']);
+                  if (!in_array('menu_icon', $palette, true)) {
+                      $palette[] = 'menu_icon';
+                  }
+                  $this->dbFormSettings['form']['palette'] = implode(',', $palette);
+                  $this->dbFormSettings['fields']['menu_icon'] = ['type' => 'hidden', 'value' => ''];
+              }
+          }
+
           if($strAction=='save' && $input->post('table')==$table && $this->allowEdit) {
               // Kolla referenspunkter först
               if ($input->post('hash')== salt( $table . date("Y-m-d") . $input->post('db_id') ) ) {
-                  $formcatcher = new formcatcher();
-                  $formcatcher->catchform($this->dbFormSettings);
-                  if ($formcatcher->success && $input->post('save_and_manage_modules') === '1') {
-                      header('Location: ?action=module&id=' . (int) $formcatcher->id, true, 303);
-                      return;
+                   $icon = $input->post('db_menu_icon');
+                   if ($showIconPicker && $icon !== '' && !menu_icon::validName($icon)) {
+                       setMsg('e', $GLOBALS['LANG']['MODULE']['menumaker']['icons']['invalid']);
+                   } else {
+                       $formcatcher = new formcatcher();
+                       $formcatcher->catchform($this->dbFormSettings);
+                       if ($formcatcher->success && $input->post('save_and_manage_modules') === '1') {
+                           header('Location: ?action=module&id=' . (int) $formcatcher->id, true, 303);
+                           return;
+                       }
                   }
               } else {
                   setMsg('e', "ERROR: In catching form (Have you remembered to activate 'id' as a field in 'listandedit'?");
@@ -115,7 +134,16 @@ class menumaker {
               // Function to add cancelbutton to existing FORM
               //addCancelButton2Form($form->MakeWithSettings($this->dbFormSettings,true));
                     //   pre($this->dbFormSettings);
-              $form->MakeWithSettings($this->dbFormSettings);
+               if ($showIconPicker) {
+                   if (!menu_icon::validName($form->data['menu_icon'] ?? '')) {
+                       $form->data['menu_icon'] = '';
+                   }
+                   $iconCatalog = menu_icon::catalog();
+                   require __DIR__ . '/html/icon_picker.php';
+               } else {
+                   setMsg('n', $GLOBALS['LANG']['MODULE']['menumaker']['icons']['setup']);
+               }
+               $form->MakeWithSettings($this->dbFormSettings);
               //$strOutput = $form->MakeWithSettings($this->dbFormSettings,true);
 
               //if (intval($input->get('id'))>0) {
@@ -372,7 +400,8 @@ class menumaker {
                     $padding=($level-1)*10;
                     $empty = str_replace("-", "&nbsp;", str_pad("", $level*4, "-", STR_PAD_LEFT));
                     print "<tr>";
-                        print  "<td>" . $empty . $value['label'] . "</td>";
+                        $icon = menu_icon::image(menu_icon::url($value['menu_icon'] ?? ''));
+                        print  "<td>" . $empty . $icon . htmlspecialchars($value['label'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</td>";
                         print  "<td>" . $value['src'] . "</td>";
                         if (count($this->arrLabels)>0) {
                             foreach ($this->arrLabels as $svalue) {

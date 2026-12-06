@@ -1,4 +1,15 @@
 <?php
+$GLOBALS['LANG']['site_settings']['navigation'] = 'Settings sections';
+$GLOBALS['LANG']['site_settings']['save_all'] = 'Saves changes in all sections.';
+$GLOBALS['LANG']['site_settings']['group_general'] = 'General';
+$GLOBALS['LANG']['site_settings']['group_appearance'] = 'Appearance';
+$GLOBALS['LANG']['site_settings']['group_mail'] = 'Email';
+$GLOBALS['LANG']['site_settings']['group_files'] = 'Files and uploads';
+$GLOBALS['LANG']['site_settings']['group_security'] = 'Accounts and security';
+$GLOBALS['LANG']['site_settings']['group_database'] = 'Database';
+$GLOBALS['LANG']['site_settings']['group_updates'] = 'Updates';
+$GLOBALS['LANG']['site_settings']['group_advanced'] = 'Advanced';
+$GLOBALS['LANG']['site_settings']['group_other'] = 'Other settings';
 $GLOBALS['LANG']['site_settings']['choose_timezone'] = 'Choose a valid timezone';
 $GLOBALS['LANG']['site_settings']['template_missing'] = 'not available';
 $GLOBALS['LANG']['site_settings']['title'] = 'Site settings';

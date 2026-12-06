@@ -2,19 +2,19 @@
     <?php foreach ($navigation as $item): ?>
       <?php if (is_array($item['sub'])) { ?>
         <div class="dropdown">
-          <button class="dropbtn <?php print $item['class'];?>"><?php print $item['title'];?>
+          <button class="dropbtn <?php print $item['class'];?>"><?php print menu_icon::image($item['icon_url'] ?? null); print $item['title'];?>
             <i class="fa fa-caret-down"></i>
           </button>
           <div class="dropdown-content">
             <?php foreach ($item['sub'] as $subitem): ?>
               <?php if (is_array($subitem['sub'])) { ?>
-                <a href="<?php print $subitem['href'];?>" class="<?php print $subitem['class'];?>" ><?php print $subitem['title'];?></a>
+                <a href="<?php print $subitem['href'];?>" class="<?php print $subitem['class'];?>" ><?php print menu_icon::image($subitem['icon_url'] ?? null); print $subitem['title'];?></a>
               <?php } ?>
             <?php endforeach; ?>
           </div>
         </div>
     <?php } else { ?>
-      <a href="<?php print $item['href'];?>" class="<?php print $item['class'];?>"><?php print $item['title'];?></a>
+      <a href="<?php print $item['href'];?>" class="<?php print $item['class'];?>"><?php print menu_icon::image($item['icon_url'] ?? null); print $item['title'];?></a>
     <?php } ?>
     <?php endforeach; ?>
     <div class="dropdown float_right">

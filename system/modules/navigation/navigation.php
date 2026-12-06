@@ -134,6 +134,7 @@ class navigation {
                     $arrMenu[] = array (
                         'href' => URLBASE . $value['src'],
                         'title' => $value['label'],
+                        'icon_url' => menu_icon::url($value['menu_icon'] ?? ''),
                         'sub'   => $this->buildTree($arrData, $value['id'], $level, $depth),
                         'class' => trim($class)
                         );

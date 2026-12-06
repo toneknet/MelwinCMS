@@ -202,6 +202,11 @@ class db
 
 
     private $link;
+
+    public function getServerVersion(): ?string
+    {
+        return $this->link instanceof mysqli ? $this->link->server_info : null;
+    }
     public $filter;
     private $arrFreeTables = array('company', 'page', 'page_content');
     private $intCompanyId; // CompanyID

@@ -34,6 +34,9 @@ class dependencies
                     if (!is_array($release['require'] ?? []) || !is_array($release['extensions'] ?? [])) throw new RuntimeException('Invalid release requirements: ' . $slug);
                     foreach ($release['extensions'] ?? [] as $extension) if (!is_string($extension)) throw new RuntimeException('Invalid PHP extension: ' . $slug);
                     if (isset($release['archive']) && (!is_array($release['archive']) || !filter_var($release['archive']['url'] ?? '', FILTER_VALIDATE_URL) || parse_url($release['archive']['url'], PHP_URL_SCHEME) !== 'https' || !is_string($release['archive']['prefix'] ?? null) || !preg_match('~^[a-zA-Z0-9_.-]+/$~D', $release['archive']['prefix']))) throw new RuntimeException('Invalid archive: ' . $slug);
+                    if (isset($release['archive']['sha256']) && (!is_string($release['archive']['sha256']) || !preg_match('/^[a-f0-9]{64}$/D', $release['archive']['sha256']))) {
+                        throw new RuntimeException('Invalid archive checksum: ' . $slug);
+                    }
                     foreach ($release['autoload']['psr-4'] ?? [] as $prefix => $directory) {
                         if (!is_string($prefix) || !preg_match('/^(?:[a-zA-Z_][a-zA-Z0-9_]*\\\\)+$/D', $prefix) || !is_string($directory) || !preg_match('~^(?:[a-zA-Z0-9_-]+/)*$~D', $directory)) throw new RuntimeException('Invalid autoload namespace: ' . $slug);
                     }
@@ -207,6 +210,9 @@ class dependencies
             if (isset($package['archive'])) {
                 $archivePath = $stage . '.zip';
                 $data = $this->downloadArchive($package['archive']['url']);
+                if (isset($package['archive']['sha256']) && !hash_equals($package['archive']['sha256'], hash('sha256', $data))) {
+                    throw new RuntimeException('Paketarkivets kontrollsumma stämmer inte. Inga filer har aktiverats.');
+                }
                 if (file_put_contents($archivePath, $data, LOCK_EX) !== strlen($data)) throw new RuntimeException('Kunde inte skriva paketarkivet.');
                 unset($data);
                 $zip = new ZipArchive();
@@ -306,26 +312,80 @@ class dependencies
     }
 
     /** Render separate POST forms, outside any other form. Authorization belongs to caller. */
-    public function render(string $token, string $actionField, string $tokenField): void
+    public function render(string $token, string $actionField, string $tokenField, bool $collapsible = false): void
     {
         $h = function ($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); };
+        echo '<section class="dependency-list">';
+        echo $collapsible ? '<h3 style="margin-top:0;">Beroenden</h3>' : '<h2>Beroenden</h2>';
         try { $catalog = self::catalog($this->modules); }
-        catch (RuntimeException $e) { echo '<p role="alert">' . $h($e->getMessage()) . '</p>'; return; }
-        echo '<section class="dependency-list"><h2>Beroenden</h2><p>Hämta bibliotek direkt från deras officiella källa till denna server. Inget shell eller Composer behövs.</p>';
+        catch (RuntimeException $e) { echo '<p role="alert">' . $h($e->getMessage()) . '</p></section>'; return; }
+        $statuses = [];
+        $needsAttention = false;
+        foreach ($catalog as $slug => $package) {
+            $statuses[$slug] = $this->status($slug);
+            $needsAttention = $needsAttention || $statuses[$slug] !== 'Installerad';
+        }
+        if ($collapsible) {
+            echo '<details' . ($needsAttention ? ' open' : '') . '><summary class="button">Visa alla beroenden</summary>';
+        }
+        echo '<p>Hämta bibliotek direkt från deras officiella källa till denna server. Inget shell eller Composer behövs.</p>';
         echo '<table><thead><tr><th>Bibliotek</th><th>Installerad version</th><th>Tillgänglig version</th><th>Status</th><th></th></tr></thead><tbody>';
         foreach ($catalog as $slug => $package) {
-            $status = $this->status($slug);
+            $status = $statuses[$slug];
             try { $this->checkPlatform($package); $platformError = ''; }
             catch (RuntimeException $e) { $platformError = $e->getMessage(); }
             echo '<tr><td><a href="' . $h($package['source']) . '">' . $h($package['name']) . '</a></td><td>' . $h($this->installedVersion($slug) ?? '—') . '</td><td>' . $h($package['version']) . ' (minst ' . $h($package['minimum']) . ')</td><td>' . $h($status) . '</td><td>';
             if ($platformError !== '') echo '<span role="status">' . $h($platformError) . '</span>';
             if ($status !== 'Installerad' && $platformError === '') {
-                echo '<form method="post"><input type="hidden" name="' . $h($actionField) . '" value="install_dependency">';
+                echo '<form method="post" class="dependency-install-form"><input type="hidden" name="' . $h($actionField) . '" value="install_dependency">';
                 echo '<input type="hidden" name="' . $h($tokenField) . '" value="' . $h($token) . '">';
-                echo '<input type="hidden" name="dependency" value="' . $h($slug) . '"><button type="submit">' . ($status === 'Uppdatering tillgänglig' ? 'Uppdatera' : 'Hämta och installera') . '</button></form>';
+                echo '<input type="hidden" name="dependency" value="' . $h($slug) . '"><button type="submit" autocomplete="off">' . ($status === 'Uppdatering tillgänglig' ? 'Uppdatera' : 'Hämta och installera') . '</button></form>';
+                echo '<progress class="dependency-progress" hidden aria-label="Hämtar och installerar paketet"></progress>';
+                echo '<div class="dependency-progress-status" role="status" data-message="Hämtar och installerar paketet. Det kan ta en stund."></div>';
             }
             echo '</td></tr>';
         }
-        echo '</tbody></table><p>Listan visar versioner från modulernas config/dependencies.json som stöds av serverns PHP. Underberoenden installeras automatiskt. Vid uppdatering sparas den gamla katalogen som .dependency-backup-* i resources/plugins.</p><p>Kräver utgående HTTPS, cURL eller allow_url_fopen samt skrivbehörighet i resources/plugins. Version och filernas kontrollsummor verifieras före aktivering.</p></section>';
+        echo '</tbody></table><p>Listan visar versioner från modulernas config/dependencies.json som stöds av serverns PHP. Underberoenden installeras automatiskt. Vid uppdatering sparas den gamla katalogen som .dependency-backup-* i resources/plugins.</p><p>Kräver utgående HTTPS, cURL eller allow_url_fopen samt skrivbehörighet i resources/plugins. Version och filernas kontrollsummor verifieras före aktivering.</p>';
+        if ($collapsible) echo '</details>';
+        echo <<<'HTML'
+<script>
+(function () {
+    const section = document.currentScript.closest('.dependency-list');
+    const forms = section.querySelectorAll('.dependency-install-form');
+    const buttons = section.querySelectorAll('.dependency-install-form button[type="submit"]');
+    let activeForm = null;
+
+    section.addEventListener('submit', function (event) {
+        const form = event.target;
+        if (!form.matches('.dependency-install-form') || event.defaultPrevented) return;
+        event.preventDefault();
+        if (activeForm) return;
+
+        activeForm = form;
+        const cell = form.parentElement;
+        const status = cell.querySelector('.dependency-progress-status');
+        cell.querySelector('.dependency-progress').hidden = false;
+        status.textContent = status.dataset.message;
+        form.setAttribute('aria-busy', 'true');
+        buttons.forEach(button => { button.disabled = true; });
+
+        // Let the browser paint the indicator before starting the normal POST.
+        requestAnimationFrame(() => setTimeout(() => HTMLFormElement.prototype.submit.call(form), 0));
+    });
+
+    window.addEventListener('pageshow', function (event) {
+        if (!event.persisted) return;
+        activeForm = null;
+        buttons.forEach(button => { button.disabled = false; });
+        forms.forEach(form => {
+            form.removeAttribute('aria-busy');
+            form.parentElement.querySelector('.dependency-progress').hidden = true;
+            form.parentElement.querySelector('.dependency-progress-status').textContent = '';
+        });
+    });
+})();
+</script>
+HTML;
+        echo '</section>';
     }
 }

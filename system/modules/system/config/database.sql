@@ -26,6 +26,7 @@ CREATE TABLE `m_page` (
 `isstartpage` int(11) NULL default '0',
 `visible` int(1) NULL default '1',
 `jumpTo` int(11) NULL default '0',
+`menu_icon` varchar(128) NOT NULL DEFAULT '',
 `companyid` int(11) NULL default '0',
 `deleted` tinyint(1) NULL default '0',
 PRIMARY KEY  (`id`)
