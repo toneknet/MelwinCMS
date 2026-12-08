@@ -291,6 +291,57 @@ function array_merge_own($array1, $array2)
   return $array1;
 }
 
+/** Resolve Tabler icons, including existing AM names. */
+function getTablerIconURL($name)
+{
+  static $aliases = [
+    'accept' => 'circle-check',
+    'decline' => 'circle-x',
+    'undo' => 'arrow-back-up',
+    'add' => 'plus',
+    'add_multi' => 'calendar-plus',
+    'calender' => 'calendar',
+    'clock_arrow_up' => 'clock-up',
+    'clock_arrow_down' => 'clock-down',
+    'clone2' => 'cut',
+    'cog' => 'settings',
+    'controlpanel' => 'adjustments',
+    'delete' => 'trash',
+    'edit' => 'pencil',
+    'exclamation' => 'alert-circle',
+    'factory' => 'building-factory',
+    'help' => 'help-circle',
+    'help32px' => 'help-circle',
+    'hockey' => 'ice-skating',
+    'house' => 'home',
+    'install24' => 'download',
+    'installed24' => 'circle-check',
+    'invisible' => 'eye-off',
+    'media' => 'photo',
+    'module' => 'puzzle',
+    'move_after' => 'arrow-down',
+    'move_into' => 'folder-symlink',
+    'move2' => 'arrows-move',
+    'next' => 'chevron-right',
+    'ok' => 'check',
+    'open' => 'folder-open',
+    'registered' => 'clipboard-check',
+    'single' => 'user',
+    'sms' => 'message',
+    'sort' => 'arrows-sort',
+    'star2' => 'star-off',
+    'unlock' => 'lock-open',
+    'update24' => 'refresh',
+    'visible' => 'eye',
+    'warning' => 'alert-triangle',
+  ];
+  if (!is_string($name)) {
+    return null;
+  }
+  require_once __DIR__ . '/libs/menu_icon.cls.php';
+  return menu_icon::tablerUrl($aliases[$name] ?? $name);
+}
+
 /**
  * Creates the icon img url and send it back
  * @param  [type] $strName               [description]
@@ -298,6 +349,10 @@ function array_merge_own($array1, $array2)
  */
 function getIconSVG($strName)
 {
+  $url = getTablerIconURL($strName);
+  if ($url !== null) {
+    return $url;
+  }
   // Check if file EXIST????? OR???
   //if(file_exist(ROOTPATH."resources/icons/" . $strName . ".svg")) print "X";
   if (!is_file(ROOTPATH . "resources/icons/" . $strName . ".svg")) {
@@ -315,7 +370,7 @@ function getIconSVG($strName)
  */
 function getIcon($strName)
 {
-  return $GLOBALS['CONFIG']['www-root'] . "/resources/icons/" . $strName . ".png";
+  return getTablerIconURL($strName) ?? $GLOBALS['CONFIG']['www-root'] . "/resources/icons/" . $strName . ".png";
 }
 
 /**
@@ -328,8 +383,20 @@ function getIcon($strName)
  */
 function getIconFull($strName, $strWidth = '', $strHeight = '', $strDescription = '', $strClass = '', $arrExtra = '', $size = '')
 {
-  //print $strClass;
-  $strOptions = "";
+  $url = getIcon($strName);
+  if ($strWidth === '' && $strHeight === '' && $size === '' && str_ends_with($url, '.svg')) {
+    $size = match ($strName) {
+      'single', 'install24', 'installed24', 'update24' => 24,
+      'help32px' => 32,
+      'bus' => 48,
+      default => 16,
+    };
+  }
+  $label = htmlspecialchars($strDescription, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+  $strOptions = '';
+  if (!is_array($arrExtra) || !array_key_exists('alt', $arrExtra)) {
+    $strOptions = ' alt="' . $label . '"';
+  }
   if ($strWidth != "") {
     $strOptions .= " width=\"" . $strWidth . "\"";
   }
@@ -342,7 +409,7 @@ function getIconFull($strName, $strWidth = '', $strHeight = '', $strDescription 
   }
 
   if ($strDescription != "") {
-    $strOptions .= " title=\"" . $strDescription . "\"";
+    $strOptions .= " title=\"" . $label . "\"";
   }
   if (isset($arrExtra) && is_array($arrExtra)) {
     foreach ($arrExtra as $key => $value) {
@@ -350,7 +417,7 @@ function getIconFull($strName, $strWidth = '', $strHeight = '', $strDescription 
     }
   }
   //if ($strClass!="") { $strOptions.= " class=\"" . $strClass . "\""; }
-  return "<img src=\"" . getIcon($strName) . "\" {$strOptions} class=\"geticons " . $strClass . "\">";
+  return "<img src=\"" . $url . "\" {$strOptions} class=\"geticons " . $strClass . "\">";
 }
 
 // function getIconFull($strName,$strWidth='',$strHeight='',$strDescription='',$strClass='',$arrExtra='') {
@@ -378,10 +445,14 @@ function getIconFull($strName, $strWidth = '', $strHeight = '', $strDescription 
  * @param  string $arrExtra                     [description]
  * @return [type]                 [description]
  */
-function getIconFullSVG($strName, $strWidth = '', $strHeight = '', $strDescription = '', $strClass = '', $arrExtra = '',$strAlt = '')
+function getIconFullSVG($strName, $strWidth = '', $strHeight = '', $strDescription = '', $strClass = '', $arrExtra = '', $strAlt = null)
 {
-  //print $strClass;
-  $strOptions = "";
+  $label = htmlspecialchars($strDescription, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+  $strOptions = '';
+  if (!is_array($arrExtra) || !array_key_exists('alt', $arrExtra)) {
+    $alt = htmlspecialchars($strAlt ?? $strDescription, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $strOptions = ' alt="' . $alt . '"';
+  }
   if ($strWidth != "") {
     $strOptions .= " width=\"" . $strWidth . "\"";
   }
@@ -389,10 +460,7 @@ function getIconFullSVG($strName, $strWidth = '', $strHeight = '', $strDescripti
     $strOptions .= " height=\"" . $strHeight . "\"";
   }
   if ($strDescription != "") {
-    $strOptions .= " title=\"" . $strDescription . "\"";
-  }
-  if ($strAlt != "") {
-    $strOptions .= " alt=\"" . $strAlt . "\"";
+    $strOptions .= " title=\"" . $label . "\"";
   }
   if (isset($arrExtra) && is_array($arrExtra)) {
     foreach ($arrExtra as $key => $value) {

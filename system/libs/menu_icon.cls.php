@@ -2,11 +2,13 @@
 
 class menu_icon
 {
+    private const TABLER_DIRECTORY = 'resources/plugins/tabler-icons/icons/outline/';
+
     private static function directories(): array
     {
         $template = $GLOBALS['CONFIG']['template'] ?? 'default';
         $default = 'tpl/default/icons/';
-        $directories = [$default, 'resources/plugins/tabler-icons/icons/outline/'];
+        $directories = [$default, self::TABLER_DIRECTORY];
         if ($template !== 'default' && preg_match('/\A[a-zA-Z0-9_-]+\z/', $template)) {
             array_unshift($directories, 'tpl/' . $template . '/icons/');
         }
@@ -16,6 +18,19 @@ class menu_icon
     public static function validName($name): bool
     {
         return is_string($name) && preg_match('/\A[a-z0-9][a-z0-9_-]{0,127}\z/', $name) === 1;
+    }
+
+    public static function tablerUrl($name): ?string
+    {
+        if (!self::validName($name)) {
+            return null;
+        }
+        $file = self::TABLER_DIRECTORY . $name . '.svg';
+        if (!is_file(ROOTPATH . $file)) {
+            return null;
+        }
+        $base = defined('URLBASE') ? URLBASE : $GLOBALS['CONFIG']['www-root'];
+        return rtrim($base, '/') . '/' . $file;
     }
 
     public static function url($name): ?string

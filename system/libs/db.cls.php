@@ -834,18 +834,14 @@ class db
                 $GLOBALS['CONFIG']['dbPrefix_private'] = $this->forcePrefix;
                 //print $strTable."@".__LINE__."<br />";
             } elseif (!isset($GLOBALS['CONFIG']['dbPrefix_private'])) {
-                // $a = auth::getUserData();
-                // print "<pre>";
-                // print_r($a);
-                // print "</pre>";
-                // pre(auth::$userData);
-                // $auth = auth::getInstance();
-                // $a = $auth->getUserAndCompany();
+                $tables = $this->o_list_tables();
+                if (is_array($tables) && in_array($strTable, $tables, true)) {
+                    return $strTable;
+                }
+                $message = $GLOBALS['LANG']['ERROR']['db_error_prefix'] ?? 'Missing database table prefix';
+                throw new Exception($message . " TABLE:{$strTable}");
             }
-            if (!isset($GLOBALS['CONFIG']['dbPrefix_private'])) {
-                //print $strTable."@".__LINE__."<br />";
-                throw new Exception($GLOBALS['LANG']['ERROR']['db_error_prefix'] . " TABLE:{$strTable}");
-            }
+        // print __LINE__."<br>";
             // Private
             $strType = "PRIVATE";
             $strTable = $GLOBALS['CONFIG']['dbPrefix_private'] . $strTable;
@@ -1054,6 +1050,32 @@ class db
         $this->o_query("SET NAMES 'utf8'");
         $this->o_query("SET CHARACTER SET utf8");
         $this->o_query("SET COLLATION_CONNECTION = 'utf8_unicode_ci'");
+        $this->setSessionTimeZone();
+    }
+
+    private function setSessionTimeZone(): void
+    {
+        $zone = new DateTimeZone($GLOBALS['CONFIG']['timezone'] ?? date_default_timezone_get());
+        $name = $this->link->real_escape_string($zone->getName());
+
+        try {
+            if ($this->link->query("SET SESSION time_zone = '{$name}'")) {
+                return;
+            }
+            if ($this->link->errno !== 1298) {
+                throw new RuntimeException($this->link->error, $this->link->errno);
+            }
+        } catch (mysqli_sql_exception $e) {
+            if ($e->getCode() !== 1298) {
+                throw $e;
+            }
+        }
+
+        // MySQL installations without time zone tables accept a numeric offset.
+        $offset = (new DateTimeImmutable('now', $zone))->format('P');
+        if (!$this->link->query("SET SESSION time_zone = '{$offset}'")) {
+            throw new RuntimeException($this->link->error, $this->link->errno);
+        }
     }
 
     public function __destruct()
