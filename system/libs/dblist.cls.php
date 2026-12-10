@@ -560,30 +560,7 @@ class dblist
      */
     function sortable()
     {
-        print "<script>
-        $(document).ready(function() {
-                $(\".sortable tbody tr\").on( \"mouseenter\", function() {
-                  $( this ).addClass( \"hover\" );
-                } ).on( \"mouseleave\", function() {
-                  $( this ).removeClass( \"hover\" );
-                } );
-                $(\"table tbody\").sortable({
-                    handle: '.handle',
-                    update: function (event,ui) {
-                      var dta = \"\";
-                      $(\".sortable tbody tr\").each(function(i) {
-                          var id = $(this).attr('id');
-                          dta+=\"&dblist%5B%5D=\" + id;
-                          //console.log(id);
-                      });
-                      //var data = $(\".sortable tbody tr\").sortable('serialize');
-                      //console.log(dta);
-                      var tablename = $( \"#dbtable\" ).text();
-                      $('#AjaxResult').load(\"" . URLBASE . "\" + \"/system/ajax/ajaxRequest.php?action=system&subaction=reorder&table=\" + tablename + dta);
-                    },
-                }).disableSelection();
-        });
-        </script>";
+        addJS("system/modules/system/js/dblist.js");
         print "<style>
         .hover {
           /*background-color:blue;*/

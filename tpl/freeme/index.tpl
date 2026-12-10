@@ -25,9 +25,9 @@ $freemeIcon = $GLOBALS['CONFIG']['freeme_icon'] ?? ($freemeBase . '/tpl/freeme/i
   <script src="<?= $freemeEscape($freemeBase); ?>/resources/js/jquery.tablednd.js"></script>
   <script src="<?= $freemeEscape($freemeBase); ?>/resources/plugins/colorpicker/spectrum.js"></script>
   <script src="<?= $freemeEscape($freemeBase); ?>/resources/plugins/fancybox/jquery.fancybox.pack.js?v=2.1.5"></script>
-  <script>var URLroot = <?= json_encode($freemeBase . '/', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;</script>
+  <script>var URLroot = <?= json_encode(rtrim(URLBASE, '/') . '/', JSON_HEX_TAG) ?>;</script>
   <?= $js; ?>
-  <script src="<?= $freemeEscape($freemeBase); ?>/resources/js/common.php?v=1.0"></script>
+  <script src="<?= $freemeEscape($freemeBase); ?>/resources/js/common.js"></script>
   <script src="<?= $freemeEscape($freemeBase); ?>/tpl/freeme/freeme.js" defer></script>
 </head>
 <body class="freeme">

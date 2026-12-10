@@ -357,3 +357,4 @@ Detta är en rekommendation, men inte ett krav för idha-Online.
 
 */
 addJS("system/modules/system/js/user.php");
+addJS("system/modules/system/html/user.js");

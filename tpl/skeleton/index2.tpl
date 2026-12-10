@@ -46,6 +46,7 @@
 	<link rel="stylesheet" href="<?=URLBASE;?>/resources/plugins/colorpicker/spectrum.css">    
     <!-- /Spectrum colorpicker -->
     
+    <script>var URLroot = <?= json_encode(rtrim(URLBASE, '/') . '/', JSON_HEX_TAG) ?>;</script>
     <script src="<?=URLBASE;?>/resources/js/common.js"></script>
     
     

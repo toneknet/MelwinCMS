@@ -67,11 +67,11 @@
 <!-- Mobil menu?  -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 <script>
-  var URLroot = "<?=URLBASE;?>/";
+  var URLroot = <?= json_encode(rtrim(URLBASE, '/') . '/', JSON_HEX_TAG) ?>;
 </script>
  <?=$js;?>
 
-  <script src="<?=URLBASE;?>/resources/js/common.php?v=1.0"></script>
+  <script src="<?=URLBASE;?>/resources/js/common.js"></script>
 
 
   <script>
